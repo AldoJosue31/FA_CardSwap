@@ -1,6 +1,6 @@
 // src/pages/MainMenu.tsx
 import { useState, useEffect, useMemo, useRef } from 'react';
-import { motion, AnimatePresence, type Variants } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { MOCK_DECK } from '../gameData';
 import Card from '../components/Card';
@@ -12,6 +12,7 @@ import { supabase } from '../supabaseClient';
 import menuMusicFile from '../assets/main_theme.m4a';
 
 const ROOM_CODE_LENGTH = 6;
+const PRIORITY_PORTRAIT_COUNT = 8;
 
 const POS_WEIGHT: Record<string, number> = {
   'POR': 1,
@@ -401,16 +402,6 @@ export default function MainMenu({
     </motion.button>
   );
 
-  const galleryContainerVariants: Variants = {
-    hidden: { opacity: 0 },
-    show: { opacity: 1, transition: { staggerChildren: 0.05 } }
-  };
-
-  const galleryItemVariants: Variants = {
-    hidden: { opacity: 0, y: 30, scale: 0.9 },
-    show: { opacity: 1, y: 0, scale: 1, transition: { type: "spring", stiffness: 300, damping: 24 } }
-  };
-
   return (
     <div className="h-screen w-full bg-[#021812] flex flex-col items-center justify-center font-sans relative overflow-hidden text-white selection:bg-cyan-500/30">
       
@@ -693,26 +684,17 @@ export default function MainMenu({
             </div>
 
             <div className="flex-1 overflow-y-auto w-full max-w-7xl mx-auto pt-6 px-4 pb-32 [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-track]:bg-black/20 [&::-webkit-scrollbar-thumb]:bg-cyan-500/50 [&::-webkit-scrollbar-thumb]:rounded-full">
-              <motion.div 
-                variants={galleryContainerVariants}
-                initial="hidden"
-                animate="show"
-                className="flex flex-wrap gap-4 md:gap-8 justify-center"
-              >
+              <div className="flex flex-wrap gap-4 md:gap-8 justify-center">
                 {processedDeck.length === 0 ? (
                   <div className="text-slate-400 mt-10 text-lg font-medium tracking-wide">No se encontraron cartas con esos filtros.</div>
                 ) : (
-                  processedDeck.map(card => (
-                    <motion.div 
-                      key={card.id} 
-                      variants={galleryItemVariants} 
-                      className="relative group perspective-1000"
-                    >
-                      <Card card={card} isGalleryCard />
-                    </motion.div>
+                  processedDeck.map((card, index) => (
+                    <div key={card.id} className="relative group perspective-1000">
+                      <Card card={card} isGalleryCard priorityPortrait={index < PRIORITY_PORTRAIT_COUNT} />
+                    </div>
                   ))
                 )}
-              </motion.div>
+              </div>
             </div>
           </motion.div>
         )}

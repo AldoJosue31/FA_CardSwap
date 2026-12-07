@@ -1,5 +1,5 @@
 import { motion, AnimatePresence } from 'framer-motion';
-import type { DragEvent } from 'react';
+import { useState, type DragEvent } from 'react';
 import type { CardData } from '../gameData';
 
 interface CardProps {
@@ -11,6 +11,7 @@ interface CardProps {
   isBoardCard?: boolean;
   isDiscardCard?: boolean;
   isGalleryCard?: boolean;
+  priorityPortrait?: boolean;
   isRevealing?: boolean;
   isHidden?: boolean;
   isHandCard?: boolean;
@@ -65,6 +66,57 @@ const getSupabaseImageUrl = (filename: string): string => {
   return `${baseUrl}/storage/v1/object/public/${BUCKET_NAME}/${filename}`;
 };
 
+const portraitClassName = 'absolute bottom-0 inset-x-0 mx-auto w-[125%] h-[112%] object-contain object-bottom drop-shadow-[0_-3px_12px_rgba(0,0,0,0.5)] z-20 pointer-events-none';
+
+function PortraitFallback() {
+  return (
+    <div aria-hidden="true" className="absolute inset-0 flex items-center justify-center z-20 pointer-events-none">
+      <span className="text-4xl sm:text-5xl drop-shadow-[0_4px_10px_rgba(0,0,0,0.5)]">⚽</span>
+    </div>
+  );
+}
+
+function CardPortrait({ src, name, inGallery, priority }: { src: string; name: string; inGallery: boolean; priority: boolean }) {
+  const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
+
+  if (status === 'error') return <PortraitFallback />;
+
+  return (
+    <>
+      {inGallery && status === 'loading' && (
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 z-20 overflow-hidden rounded-lg pointer-events-none"
+        >
+          <div className="absolute inset-0 motion-safe:animate-pulse">
+            <div className="absolute top-[8%] left-1/2 h-[47%] w-[32%] -translate-x-1/2 rounded-full bg-slate-400/35" />
+            <div className="absolute inset-x-[14%] bottom-0 h-[42%] rounded-t-[45%] bg-slate-400/35" />
+          </div>
+        </div>
+      )}
+      <img
+        src={src}
+        alt={name}
+        loading={inGallery && !priority ? 'lazy' : 'eager'}
+        fetchPriority={priority ? 'high' : undefined}
+        decoding={inGallery ? 'async' : undefined}
+        className={inGallery
+          ? `${portraitClassName} motion-safe:transition-opacity motion-safe:duration-200 ${status === 'ready' ? 'opacity-100' : 'opacity-0'}`
+          : portraitClassName}
+        onLoad={inGallery ? async ({ currentTarget }) => {
+          try {
+            await currentTarget.decode();
+            setStatus('ready');
+          } catch {
+            setStatus('error');
+          }
+        } : undefined}
+        onError={() => setStatus('error')}
+      />
+    </>
+  );
+}
+
 export default function Card({
   card,
   onClick,
@@ -74,6 +126,7 @@ export default function Card({
   isBoardCard = false,
   isDiscardCard = false,
   isGalleryCard = false,
+  priorityPortrait = false,
   isRevealing = false,
   isHidden = false,
   isHandCard = false,
@@ -82,6 +135,8 @@ export default function Card({
 }: CardProps) {
   const isBot = card.owner === 'bot';
   const isLegend = Boolean(card.isLegend);
+  const imageFilename = card.image?.trim();
+  const portraitUrl = imageFilename ? getSupabaseImageUrl(imageFilename) : null;
 
   /**
    * Normaliza el código por si llega con espacios o minúsculas.
@@ -550,46 +605,16 @@ export default function Card({
           )}
         </div>
 
-        {card.image && card.image.trim() !== '' ? (
-          <img
-            src={getSupabaseImageUrl(card.image)}
-            alt={card.name}
-            loading={isGalleryCard ? 'lazy' : 'eager'}
-            className="
-              absolute
-              bottom-0
-              inset-x-0
-              mx-auto
-              w-[125%]
-              h-[112%]
-              object-contain
-              object-bottom
-              drop-shadow-[0_-3px_12px_rgba(0,0,0,0.5)]
-              z-20
-              pointer-events-none
-            "
-            onError={(event) => {
-              event.currentTarget.style.display = 'none';
-            }}
-          />
+        {!portraitUrl ? (
+          <PortraitFallback />
         ) : (
-          <div className="
-            absolute
-            inset-0
-            flex
-            items-center
-            justify-center
-            z-20
-            pointer-events-none
-          ">
-            <span className="
-              text-4xl
-              sm:text-5xl
-              drop-shadow-[0_4px_10px_rgba(0,0,0,0.5)]
-            ">
-              ⚽
-            </span>
-          </div>
+          <CardPortrait
+            key={portraitUrl}
+            src={portraitUrl}
+            name={card.name}
+            inGallery={isGalleryCard}
+            priority={priorityPortrait}
+          />
         )}
 
         <div className="

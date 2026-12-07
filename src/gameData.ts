@@ -140,7 +140,7 @@ export const MOCK_DECK: CardData[] = [
     atk: 54,
     def: 97,
     nationality: 'ESP',
-    image: 'Casitas.png',
+    image: 'Casitas.png?v=8d5d9fde',
     isLegend: true
   }, // Real: Iker Casillas
 
@@ -407,7 +407,7 @@ export const MOCK_DECK: CardData[] = [
     atk: 60,
     def: 96,
     nationality: 'ITA',
-    image: 'DonaRumores.png'
+    image: 'DonaRumores.png?v=0ac1d997'
   }, // Real: Gianluigi Donnarumma
 
   {
@@ -417,7 +417,7 @@ export const MOCK_DECK: CardData[] = [
     atk: 87,
     def: 81,
     nationality: 'USA',
-    image: 'PulpoSic.png'
+    image: 'PulpoSic.png?v=94fdf6bd'
   }, // Real: Christian Pulisic
 
   {
