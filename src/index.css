@@ -172,8 +172,6 @@ body {
   .match-screen .match-player-hand .match-hand-slot .match-card {
     width: var(--mobile-card-width);
     height: var(--mobile-card-height);
-    padding: 0.625rem;
-    border-radius: 1rem;
     flex-shrink: 0;
     transform-origin: center;
   }
@@ -189,8 +187,6 @@ body {
   .match-screen .match-board-slot .match-card {
     width: 100%;
     height: 100%;
-    padding: 0.625rem;
-    border-radius: 1rem;
     flex-shrink: 0;
     transform-origin: center;
   }

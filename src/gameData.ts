@@ -129,7 +129,7 @@ export const MOCK_DECK: CardData[] = [
     atk: 90,
     def: 74,
     nationality: 'ITA',
-    image: 'Ribera.png',
+    image: 'Ribera.png?v=6302e7d2',
     isLegend: true
   }, // Real: Gianni Rivera
 
@@ -461,7 +461,7 @@ export const MOCK_DECK: CardData[] = [
     atk: 53,
     def: 99,
     nationality: 'ITA',
-    image: 'Bufon.png',
+    image: 'Bufon.png?v=cfa7050a',
     isLegend: true
   }, // Real: Gianluigi Buffon
 
