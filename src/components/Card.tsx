@@ -1,5 +1,5 @@
 import { AnimatePresence, motion, type TargetAndTransition, type Transition } from 'framer-motion';
-import { useState, type DragEvent } from 'react';
+import { useState, type CSSProperties, type DragEvent } from 'react';
 import type { CardData } from '../gameData';
 import { getPortraitFraming } from './cardPortraitFraming';
 import './Card.css';
@@ -75,12 +75,12 @@ const REVEAL_POSE: TargetAndTransition = {
   scale: [1, 1.16, 1],
 };
 
-function getGraveyardRotation(id: string): number {
+function getCardHash(id: string): number {
   let hash = 0;
   for (let i = 0; i < id.length; i++) {
     hash = id.charCodeAt(i) + ((hash << 5) - hash);
   }
-  return (hash % 30) - 15;
+  return hash;
 }
 
 function PortraitFallback() {
@@ -175,6 +175,7 @@ export default function Card({
 }: CardProps) {
   const [isDragging, setIsDragging] = useState(false);
   const isBot = card.owner === 'bot';
+  const isLegend = Boolean(card.isLegend && !isHidden);
   const isSelected = isBoardCard && card.owner === 'player';
   const isLocked = disabled && !isBoardCard && !isDiscardCard;
   const canHover = !disabled && !isBoardCard && !isDiscardCard;
@@ -194,7 +195,7 @@ export default function Card({
   if (isBoardCard) {
     pose = isRevealing ? REVEAL_POSE : REST_POSE;
   } else if (isDiscardCard) {
-    pose = { ...REST_POSE, scale: 0.5, opacity: 0.9, rotate: getGraveyardRotation(card.id) };
+    pose = { ...REST_POSE, scale: 0.5, opacity: 0.9, rotate: (getCardHash(card.id) % 30) - 15 };
   } else if (!isGalleryCard) {
     pose = { ...REST_POSE, x: 0, y: isLowered ? 40 : 0, scale: isLowered ? 0.92 : 1 };
   }
@@ -227,6 +228,7 @@ export default function Card({
         if (!event.repeat) onClick?.();
       } : undefined}
       className={`player-card w-28 h-40 md:w-40 md:h-56 ${className}`}
+      style={isLegend ? { '--card-platinum-delay': `${-Math.abs(getCardHash(card.id) % 46) / 10}s` } as CSSProperties : undefined}
       data-board={isBoardCard || undefined}
       data-discard={isDiscardCard || undefined}
       data-disabled={disabled || undefined}
@@ -235,7 +237,7 @@ export default function Card({
       data-action={canClick || undefined}
       data-selected={isSelected || undefined}
       data-dragging={isDragging || undefined}
-      data-legend={card.isLegend || undefined}
+      data-legend={isLegend || undefined}
       data-rival={isBot || undefined}
     >
       <div className="player-card__surface">

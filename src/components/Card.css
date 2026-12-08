@@ -10,8 +10,13 @@
   --card-bevel: 9cqw;
   --card-cut: polygon(0 0, calc(100% - var(--card-bevel)) 0, 100% var(--card-bevel),
     100% 100%, var(--card-bevel) 100%, 0 calc(100% - var(--card-bevel)));
-  --card-inner: polygon(0 0, calc(100% - var(--card-bevel) + 1px) 0, 100% calc(var(--card-bevel) - 1px),
-    100% 100%, calc(var(--card-bevel) - 1px) 100%, 0 calc(100% - var(--card-bevel) + 1px));
+  --card-face-edge: 0px;
+  --card-inner-bevel: calc(var(--card-bevel) - 1px - var(--card-face-edge) / 2);
+  --card-face-end: calc(100% - var(--card-face-edge));
+  --card-inner: polygon(
+    var(--card-face-edge) var(--card-face-edge), calc(100% - var(--card-inner-bevel)) var(--card-face-edge),
+    var(--card-face-end) var(--card-inner-bevel), var(--card-face-end) var(--card-face-end),
+    var(--card-inner-bevel) var(--card-face-end), var(--card-face-edge) calc(100% - var(--card-inner-bevel)));
   --card-ink: #0b1117;
   --card-edge-light: #a7b8c0;
   --card-edge-mid: #52636e;
@@ -37,9 +42,11 @@
 }
 
 .player-card[data-legend] {
-  --card-edge-light: #edf0e6;
-  --card-edge-mid: #86918e;
-  --card-edge-dark: #3d4a4c;
+  --card-edge-light: #f5f7fb;
+  --card-edge-mid: #adb7c3;
+  --card-edge-dark: #586370;
+  --card-face-edge: max(1px, .8cqw);
+  --card-halo: 0 0 12px #e0e9fa40;
 }
 
 .player-card[data-board] { z-index: 100; }
@@ -64,15 +71,25 @@
 .player-card__surface {
   pointer-events: none;
   border-radius: inherit;
-  box-shadow: 0 6px 14px #03090ccc, 0 1px 3px #0009;
+  box-shadow: 0 6px 14px #03090ccc, 0 1px 3px #0009, var(--card-halo, 0 0 0 transparent);
   transform: var(--card-interaction-transform, none);
   transition: transform var(--card-motion), box-shadow var(--card-motion);
 }
 
 .player-card__frame {
   clip-path: var(--card-cut);
+  /* Evita que el destello amplíe el área de desplazamiento. */
+  overflow: clip;
   background: linear-gradient(138deg, var(--card-edge-light), var(--card-edge-mid) 25%,
     var(--card-edge-dark) 48%, var(--card-edge-mid) 79%, var(--card-edge-light));
+}
+
+.player-card[data-legend] .player-card__frame {
+  background:
+    linear-gradient(120deg, #fff9, transparent 18% 81%, #f8fbff9c),
+    repeating-linear-gradient(94deg, #fff2 0 1px, transparent 1px 3px),
+    linear-gradient(149deg, var(--card-edge-light), var(--card-edge-mid) 18%, #edf1f7 30%,
+      var(--card-edge-dark) 52%, #c0c9d5 72%, var(--card-edge-light) 88%, #8190a0);
 }
 
 .player-card__frame::before {
@@ -84,9 +101,28 @@
   content: '';
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  .player-card[data-legend] .player-card__frame::after {
+    position: absolute;
+    inset: -17% auto -17% 0;
+    width: 54%;
+    background: linear-gradient(90deg, transparent 8%, #aebed94a 27%, #e2ecffcb 43%,
+      #fff 49% 54%, #e7efffd4 60%, #b9c9e650 75%, transparent 94%);
+    animation: card-platinum-shine 4.6s cubic-bezier(.37, .12, .34, 1) var(--card-platinum-delay, 0s) infinite;
+    content: '';
+  }
+}
+
+@keyframes card-platinum-shine {
+  0%, 10% { opacity: 0; transform: translateX(-200%) skewX(-24deg); }
+  19%, 47% { opacity: 1; }
+  55%, 100% { opacity: 0; transform: translateX(280%) skewX(-24deg); }
+}
+
 .player-card__face,
 .player-card__back {
   position: absolute;
+  z-index: 1;
   inset: max(1px, 1.05cqw);
   clip-path: var(--card-inner);
   background: var(--card-ink);
@@ -103,6 +139,12 @@
   inset: 0;
   box-shadow: inset 0 1px 0 #fff3, inset 0 0 0 1px #03080b66;
   content: '';
+}
+
+.player-card[data-legend] .player-card__face::after {
+  inset: var(--card-face-edge);
+  background: linear-gradient(132deg, #e7effb20, transparent 23% 79%, #dce7f615);
+  box-shadow: inset 0 1px 0 #f8fbff86, inset 0 0 0 1px #92a0af52, inset 0 0 12px #c4d0e11f;
 }
 
 .player-card__art {
@@ -341,12 +383,16 @@
 
 @media (hover: hover) and (pointer: fine) {
   .player-card[data-hover]:hover { z-index: 50; }
+  .player-card[data-legend][data-hover]:hover { --card-halo: 0 0 15px #ebf1ff60; }
   .player-card[data-hover]:not([data-dragging]):hover .player-card__surface {
     --card-interaction-transform: translateY(-5px) scale(1.035);
-    box-shadow: 0 12px 21px #040b10dd, 0 3px 6px #0007;
+    box-shadow: 0 12px 21px #040b10dd, 0 3px 6px #0007, var(--card-halo, 0 0 0 transparent);
   }
 
   .player-card[data-hover]:hover .player-card__frame::before { opacity: .72; }
+  .player-card[data-legend][data-hover]:hover .player-card__frame::before {
+    background: linear-gradient(129deg, white, #aebccc 43%, #f6f9ff 71%, #d2dce8);
+  }
 }
 
 .player-card[data-action]:active .player-card__surface { --card-interaction-transform: translateY(-1px) scale(.985); }
