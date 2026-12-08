@@ -17,12 +17,22 @@ import cardSoundFile from '../assets/card.m4a'; // Sonido de repartir cartas
 import stepSoundFile from '../assets/step.mp3'; // Sonido al colocar carta en la cancha
 
 const DIFFICULTIES = ['Fácil', 'Normal', 'Difícil', 'Avanzado'];
+const BOARD_ROW = 'absolute inset-0 flex items-center justify-center gap-2 sm:gap-3 md:gap-16';
+const BOARD_SLOT = 'match-board-slot relative w-28 h-40 md:w-40 md:h-56 flex items-center justify-center';
+const BOARD_CENTER = 'w-12 md:w-32';
+const DUEL_OUTCOMES = {
+  win: { label: 'Gana', icon: '✓' },
+  draw: { label: 'Empata', icon: '=' },
+  loss: { label: 'Pierde', icon: '×' },
+};
 
 export default function Match({ difficulty, onlineSession, onReturnToMenu, onNextLevel }: { difficulty?: string, onlineSession?: OnlineSession | null, onReturnToMenu?: () => void, onNextLevel?: (diff: string) => void }) {
   const localGame = useGameStore();
   const onlineGame = useOnlineMatch(onlineSession);
   const [isPaused, setIsPaused] = useState(false);
   const [isHelpOpen, setIsHelpOpen] = useState(false);
+  const [arrivedRivalCardId, setArrivedRivalCardId] = useState<string | null>(null);
+  const rivalBoardRef = useRef<HTMLDivElement>(null);
   
   // Estado para controlar la animación escalonada de las cartas iniciales
   const [hasDealtInitialCards, setHasDealtInitialCards] = useState(false);
@@ -96,12 +106,42 @@ export default function Match({ difficulty, onlineSession, onReturnToMenu, onNex
   const rivalLabel = opponentUsername;
   const statusMessage = isOnlineMatch && onlineSession ? `${onlineSession.roomCode} - ${message}` : message;
 
-  // Utilizamos el "display" board card para la sincronización visual de las estadísticas
-  const playerHighlight: 'atk' | 'def' | undefined = (displayPlayerBoardCard && displayBotBoardCard && status === 'resolving') ? (hasPossession === myRole ? 'atk' : 'def') : undefined;
-  const botHighlight: 'atk' | 'def' | undefined = (displayPlayerBoardCard && displayBotBoardCard && status === 'resolving') ? (hasPossession === opponentRole ? 'atk' : 'def') : undefined;
+  const showPossessionFocus = introState === 'none' && status !== 'gameover' && status !== 'abandoned';
+  const playerDuelStat = hasPossession === myRole ? 'atk' : 'def';
+  const botDuelStat = hasPossession === opponentRole ? 'atk' : 'def';
+  const playerHighlight = showPossessionFocus ? playerDuelStat : undefined;
+  const botHighlight = showPossessionFocus ? botDuelStat : undefined;
 
   const botCardWasPlayedFirst = hasPossession === opponentRole;
   const shouldHideBotBoardCard = !botCardWasPlayedFirst && status === 'revealing';
+  const canPlayFromHand = activeGame.canPlay && hasDealtInitialCards && !isPaused;
+  const revealedRivalCardId: string | undefined = shouldHideBotBoardCard ? undefined : displayBotBoardCard?.id;
+  const rivalCardToBeat: CardData | null = canPlayFromHand && botCardWasPlayedFirst && revealedRivalCardId === arrivedRivalCardId ? displayBotBoardCard : null;
+  const rivalDuelValue = rivalCardToBeat?.[botDuelStat];
+
+  useEffect(() => {
+    let frame = requestAnimationFrame(() => {
+      if (!revealedRivalCardId) {
+        setArrivedRivalCardId(null);
+        return;
+      }
+
+      // A card without a shared-layout transition won't emit the completion event.
+      frame = requestAnimationFrame(() => {
+        const slot = rivalBoardRef.current;
+        const card = slot?.firstElementChild;
+        if (!slot || !card) return;
+
+        const target = slot.getBoundingClientRect();
+        const current = card.getBoundingClientRect();
+        const offsetX = current.left + current.width / 2 - (target.left + target.width / 2);
+        const offsetY = current.top + current.height / 2 - (target.top + target.height / 2);
+        if (Math.abs(offsetX) < 1 && Math.abs(offsetY) < 1) setArrivedRivalCardId(revealedRivalCardId);
+      });
+    });
+
+    return () => cancelAnimationFrame(frame);
+  }, [revealedRivalCardId]);
 
   const ballTurnOffset = isCompactLayout ? 82 : 130;
   const coinFace = hasPossession === myRole ? (isHost ? 'CARA' : 'CRUZ') : (isHost ? 'CRUZ' : 'CARA');
@@ -318,7 +358,7 @@ export default function Match({ difficulty, onlineSession, onReturnToMenu, onNex
   }, [status, isGoal]);
 
   return (
-    <div className="match-screen h-[100svh] max-h-[100svh] min-h-0 w-full bg-[#143d22] flex flex-col justify-between font-sans relative overflow-hidden text-white selection:bg-cyan-500/30">
+    <div className="match-screen h-[100svh] max-h-[100svh] min-h-0 w-full bg-[#143d22] flex flex-col justify-between font-sans relative overflow-clip text-white selection:bg-cyan-500/30">
       {/* ================= FASE DE INTRO ================= */}
       <AnimatePresence>
         {introState !== 'none' && (
@@ -415,7 +455,7 @@ export default function Match({ difficulty, onlineSession, onReturnToMenu, onNex
       </header>
 
       <div className="flex justify-center items-start mt-1 md:mt-4 z-20 opacity-90 origin-top shrink-0">
-        <div className="flex justify-center gap-1.5 md:gap-3.5 overflow-x-auto px-3 md:px-10 pb-2 md:pb-4 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
+        <div className="flex min-h-20 sm:min-h-[5.5rem] md:min-h-32 justify-center gap-1.5 md:gap-3.5 overflow-x-auto px-3 md:px-10 pb-2 md:pb-4 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
           {displayBotHand.map((card: CardData, index: number) => (
             <motion.div 
               key={card.id} 
@@ -436,13 +476,18 @@ export default function Match({ difficulty, onlineSession, onReturnToMenu, onNex
         </div>
       </div>
 
-      <motion.div className="flex-1 min-h-0 flex items-center justify-center gap-2 sm:gap-3 md:gap-16 z-20 perspective-1000 my-1 md:my-2" animate={status === 'revealing' ? { scale: [1, 1.05, 0.98, 1.05, 1] } : { scale: 1 }} transition={status === 'revealing' ? { duration: 1, ease: "easeInOut" } : { duration: 0.3 }}>
+      <div className="relative flex-1 min-h-0 z-20 my-1 md:my-2">
+        <div className={`${BOARD_ROW} z-40 pointer-events-none`} aria-hidden="true" data-match-goals>
+          <div className={BOARD_SLOT}><GoalNet isPlayer /></div>
+          <div className={BOARD_CENTER} />
+          <div className={BOARD_SLOT}><GoalNet isPlayer={false} /></div>
+        </div>
+        <motion.div className={`${BOARD_ROW} perspective-1000`} animate={status === 'revealing' ? { scale: [1, 1.05, 0.98, 1.05, 1] } : { scale: 1 }} transition={status === 'revealing' ? { duration: 1, ease: "easeInOut" } : { duration: 0.3 }}>
                  
         {/* =======================================================
             CARTA DEL JUGADOR
         ======================================================= */}
-        <div className="match-board-slot relative w-28 h-40 md:w-40 md:h-56 flex items-center justify-center">
-          <GoalNet isPlayer={true} />
+        <div className={BOARD_SLOT}>
           {!displayPlayerBoardCard && <div className="match-board-placeholder absolute inset-0 rounded-2xl md:rounded-3xl border border-cyan-500/30 bg-black/50 shadow-[inset_0_0_40px_rgba(0,0,0,0.4)] z-10"></div>}
                    
           {displayPlayerBoardCard && (
@@ -469,7 +514,7 @@ export default function Match({ difficulty, onlineSession, onReturnToMenu, onNex
         </div>
 
         {/* ZONA CENTRAL Y ANIMACIÓN DEL BALÓN PROYECTIL */}
-        <div className="flex flex-col items-center justify-center pointer-events-none relative w-12 md:w-32">
+        <div className={`${BOARD_CENTER} flex flex-col items-center justify-center pointer-events-none relative`}>
            <motion.div className="text-2xl md:text-6xl font-black italic tracking-tighter drop-shadow-2xl" animate={{ color: status === 'revealing' ? '#22d3ee' : 'rgba(255,255,255,0.2)' }}>VS</motion.div>
            
            <AnimatePresence>
@@ -494,19 +539,28 @@ export default function Match({ difficulty, onlineSession, onReturnToMenu, onNex
         {/* =======================================================
             CARTA DEL RIVAL
         ======================================================= */}
-        <div className="match-board-slot relative w-28 h-40 md:w-40 md:h-56 flex items-center justify-center">
-          <GoalNet isPlayer={false} />
+        <div className={BOARD_SLOT}>
           {!displayBotBoardCard && <div className="match-board-placeholder absolute inset-0 rounded-2xl md:rounded-3xl border border-red-500/30 bg-black/50 shadow-[inset_0_0_40px_rgba(0,0,0,0.4)] z-10"></div>}
                    
           {displayBotBoardCard && (
             <>
               <motion.div 
+                ref={rivalBoardRef}
                 className="absolute inset-0 z-10 flex items-center justify-center"
                 animate={isBotDucking ? { rotateX: 75, y: 30, scale: 0.9, opacity: 0.4 } : { rotateX: 0, y: 0, scale: 1, opacity: 1 }}
                 transition={{ type: "spring", stiffness: 180, damping: 20 }}
                 style={{ transformOrigin: 'bottom' }}
               >
-                <Card card={displayBotBoardCard} disabled isBoardCard isHidden={shouldHideBotBoardCard} highlightStat={botHighlight} className="match-card w-full h-full" />
+                <Card
+                  key={displayBotBoardCard.id}
+                  card={displayBotBoardCard}
+                  disabled
+                  isBoardCard
+                  isHidden={shouldHideBotBoardCard}
+                  highlightStat={shouldHideBotBoardCard ? undefined : botHighlight}
+                  onLayoutAnimationComplete={revealedRivalCardId ? () => setArrivedRivalCardId(revealedRivalCardId) : undefined}
+                  className="match-card w-full h-full"
+                />
               </motion.div>
               <AnimatePresence>
                 {status === 'resolving' && (
@@ -520,26 +574,41 @@ export default function Match({ difficulty, onlineSession, onReturnToMenu, onNex
             </>
           )}
         </div>
-      </motion.div>
+        </motion.div>
+      </div>
 
       <div className="match-player-hand flex justify-center items-end pb-4 md:pb-6 z-20 relative shrink-0 origin-bottom">
-        <div className="flex justify-center gap-2 md:gap-5 overflow-x-auto px-4 md:px-10 pt-10 pb-6 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
-          {displayPlayerHand.map((card: CardData, index: number) => (
-            <motion.div 
-              key={card.id} 
-              className="match-hand-slot"
-              initial={{ x: 150, y: 150, scale: 0.2, opacity: 0 }} 
-              animate={{ x: 0, y: 0, scale: 1, opacity: introState === 'none' ? 1 : 0 }}
-              transition={{ 
-                type: "spring", 
-                stiffness: 280, 
-                damping: 25, 
-                delay: introState === 'none' && !hasDealtInitialCards ? index * 0.6 : 0 
-              }}
-            >
-              <Card card={card} onClick={() => playCard(card)} disabled={!activeGame.canPlay || !hasDealtInitialCards || isPaused} isHandCard className="match-card" />
-            </motion.div>
-          ))}
+        <div className="match-hand-row flex justify-center gap-2 md:gap-5 overflow-x-auto px-4 md:px-10 pt-10 pb-6 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
+          {displayPlayerHand.map((card: CardData, index: number) => {
+            const playerDuelValue = card[playerDuelStat];
+            const outcome = rivalDuelValue === undefined ? undefined
+              : playerDuelValue > rivalDuelValue ? 'win'
+                : playerDuelValue === rivalDuelValue ? 'draw' : 'loss';
+            const outcomeId = outcome ? `match-hand-outcome-${index}` : undefined;
+
+            return (
+              <motion.div
+                key={card.id}
+                className="match-hand-slot relative"
+                initial={{ x: 150, y: 150, scale: 0.2, opacity: 0 }}
+                animate={{ x: 0, y: 0, scale: 1, opacity: introState === 'none' ? 1 : 0 }}
+                transition={{
+                  type: 'spring',
+                  stiffness: 280,
+                  damping: 25,
+                  delay: introState === 'none' && !hasDealtInitialCards ? index * 0.6 : 0
+                }}
+              >
+                <Card card={card} onClick={() => playCard(card)} disabled={!canPlayFromHand} isHandCard highlightStat={playerHighlight} describedBy={outcomeId} className="match-card" />
+                {outcome && (
+                  <span id={outcomeId} className="match-hand-outcome" data-outcome={outcome}>
+                    <span className="sr-only">Duelo previsto. {DUEL_OUTCOMES[outcome].label}</span>
+                    <span aria-hidden="true">{DUEL_OUTCOMES[outcome].icon}</span>
+                  </span>
+                )}
+              </motion.div>
+            );
+          })}
         </div>
       </div>
 

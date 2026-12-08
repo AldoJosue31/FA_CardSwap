@@ -12,7 +12,7 @@ import { supabase } from '../supabaseClient';
 import menuMusicFile from '../assets/main_theme.m4a';
 
 const ROOM_CODE_LENGTH = 6;
-const PRIORITY_PORTRAIT_COUNT = 8;
+const PRIORITY_PORTRAIT_COUNT = 4;
 
 const POS_WEIGHT: Record<string, number> = {
   'POR': 1,
@@ -683,7 +683,7 @@ export default function MainMenu({
               </div>
             </div>
 
-            <div className="flex-1 overflow-y-auto w-full max-w-7xl mx-auto pt-6 px-4 pb-32 [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-track]:bg-black/20 [&::-webkit-scrollbar-thumb]:bg-cyan-500/50 [&::-webkit-scrollbar-thumb]:rounded-full">
+            <div data-card-gallery className="flex-1 overflow-y-auto w-full max-w-7xl mx-auto pt-6 px-4 pb-32 [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-track]:bg-black/20 [&::-webkit-scrollbar-thumb]:bg-cyan-500/50 [&::-webkit-scrollbar-thumb]:rounded-full">
               <div className="flex flex-wrap gap-4 md:gap-8 justify-center">
                 {processedDeck.length === 0 ? (
                   <div className="text-slate-400 mt-10 text-lg font-medium tracking-wide">No se encontraron cartas con esos filtros.</div>

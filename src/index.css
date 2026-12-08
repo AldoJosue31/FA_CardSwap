@@ -68,6 +68,32 @@ body {
   margin: 0;
 }
 
+.match-hand-outcome {
+  --outcome-ink: #f5d78b;
+  position: absolute;
+  z-index: 2;
+  top: calc(50% * (1 + var(--match-card-scale, 1)) + .22rem);
+  inset-inline: 0;
+  width: 2.3rem;
+  min-height: 1rem;
+  margin-inline: auto;
+  display: grid;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--outcome-ink) 64%, transparent);
+  border-radius: 3px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--outcome-ink) 17%, #0b1117), #0b1117);
+  color: var(--outcome-ink);
+  font: 800 .83rem/1 var(--sans);
+  pointer-events: none;
+}
+
+.match-hand-outcome[data-outcome='win'] { --outcome-ink: #91ebbf; }
+.match-hand-outcome[data-outcome='loss'] { --outcome-ink: #ffaca3; }
+
+.match-hand-row {
+  min-height: 18rem;
+}
+
 @media (max-height: 820px) and (min-width: 768px) {
   .match-screen {
     --match-card-scale: 0.84;
@@ -86,7 +112,7 @@ body {
   }
 
   .match-screen .match-player-hand .match-card {
-    transform-origin: top center;
+    transform-origin: center;
   }
 
   .match-screen .match-board-slot .match-card,
@@ -117,7 +143,6 @@ body {
     --mobile-board-slot-scale: clamp(0.58, calc((100vw - 2rem) / 34rem), 0.74);
     height: 100svh;
     max-height: 100svh;
-    overflow: hidden;
   }
 
   .match-screen .match-bot-deck,
@@ -146,11 +171,12 @@ body {
   }
 
   .match-screen .match-player-hand {
-    padding-bottom: max(0.75rem, calc(env(safe-area-inset-bottom) + 0.45rem));
+    padding-bottom: max(1.45rem, calc(env(safe-area-inset-bottom) + 0.85rem));
     transform: translateY(0);
   }
 
-  .match-screen .match-player-hand > div {
+  .match-screen .match-hand-row {
+    min-height: calc(var(--mobile-card-height) + .25rem);
     gap: clamp(0.1rem, 0.9vw, 0.35rem);
     padding-inline: clamp(0.35rem, 1.8vw, 0.75rem);
     padding-top: 0.25rem;
@@ -174,6 +200,12 @@ body {
     height: var(--mobile-card-height);
     flex-shrink: 0;
     transform-origin: center;
+  }
+
+  .match-hand-outcome {
+    width: 2.75rem;
+    min-height: 1.4rem;
+    font-size: 1.35rem;
   }
 
   .match-screen .match-board-slot {
