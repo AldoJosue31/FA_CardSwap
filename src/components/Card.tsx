@@ -244,6 +244,7 @@ export default function Card({
         <div className="player-card__frame">
           <div className="player-card__face" aria-hidden={isHidden || undefined}>
             <div className="player-card__art">
+              <div className="player-card__crystal" aria-hidden="true" />
               {flagUrl && (
                 <img
                   className="player-card__flag"
@@ -268,7 +269,10 @@ export default function Card({
             <span className="player-card__position">{card.pos}</span>
 
             <div className="player-card__identity">
-              <span className="player-card__name" data-size={nameSize}>{card.name}</span>
+              <div className="player-card__name-block" data-size={nameSize}>
+                <span className="player-card__name">{card.name}</span>
+                {isLegend && <span className="player-card__name-wave" aria-hidden="true">{card.name}</span>}
+              </div>
               <div className="player-card__stats">
                 <CardStat stat="atk" value={card.atk} highlighted={highlightStat === 'atk'} />
                 <CardStat stat="def" value={card.def} highlighted={highlightStat === 'def'} />

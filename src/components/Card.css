@@ -47,6 +47,7 @@
   --card-edge-dark: #586370;
   --card-face-edge: max(1px, .8cqw);
   --card-halo: 0 0 12px #e0e9fa40;
+  --card-platinum-timing: 4.6s cubic-bezier(.37, .12, .34, 1);
 }
 
 .player-card[data-board] { z-index: 100; }
@@ -108,7 +109,7 @@
     width: 54%;
     background: linear-gradient(90deg, transparent 8%, #aebed94a 27%, #e2ecffcb 43%,
       #fff 49% 54%, #e7efffd4 60%, #b9c9e650 75%, transparent 94%);
-    animation: card-platinum-shine 4.6s cubic-bezier(.37, .12, .34, 1) var(--card-platinum-delay, 0s) infinite;
+    animation: card-platinum-shine var(--card-platinum-timing) var(--card-platinum-delay, 0s) infinite;
     content: '';
   }
 }
@@ -153,6 +154,37 @@
   overflow: hidden;
   isolation: isolate;
   background: radial-gradient(ellipse at 52% 29%, #354b55, #192830 65%, var(--card-ink));
+}
+
+.player-card__crystal {
+  --crystal-light: #fff3c2;
+  --crystal-color: #ffdf78;
+  --crystal-depth: #d5a744;
+  --crystal-edge: color-mix(in srgb, var(--crystal-light) 63%, transparent);
+  --crystal-cut: color-mix(in srgb, var(--crystal-light) 36%, transparent);
+  --crystal-glass: color-mix(in srgb, var(--crystal-color) 47%, transparent);
+
+  position: absolute;
+  inset: 36% 0 0;
+  z-index: -2;
+  background:
+    linear-gradient(137deg, transparent 41%, var(--crystal-edge) 41.5%, transparent 42.3%) 3% 16% / 41% 55% no-repeat,
+    linear-gradient(32deg, transparent 48%, var(--crystal-edge) 48.5%, transparent 49.3%) 98% 42% / 42% 56% no-repeat,
+    conic-gradient(from 44deg at 19% 46%, transparent 0deg 43deg, var(--crystal-cut) 43deg 88deg,
+      var(--crystal-glass) 88deg 132deg, transparent 132deg 210deg, var(--crystal-cut) 210deg 242deg, transparent 242deg),
+    conic-gradient(from 109deg at 83% 58%, var(--crystal-glass) 0deg 41deg, transparent 41deg 90deg,
+      var(--crystal-cut) 90deg 122deg, #060b1152 122deg 190deg, transparent 190deg 242deg,
+      var(--crystal-cut) 242deg 263deg, transparent 263deg),
+    conic-gradient(from 22deg at 58% 39%, #070b114d 0deg 57deg, transparent 57deg 110deg,
+      var(--crystal-glass) 110deg 165deg, transparent 165deg 225deg, var(--crystal-glass) 225deg 268deg, transparent 268deg),
+    radial-gradient(ellipse at 57% 37%, var(--crystal-color), var(--crystal-depth) 77%);
+  mask-image: linear-gradient(transparent, #000 24% 65%, #0008 83%, transparent);
+}
+
+.player-card[data-legend] .player-card__crystal {
+  --crystal-light: #fff;
+  --crystal-color: #f0f5fa;
+  --crystal-depth: #505d6a;
 }
 
 .player-card__flag {
@@ -249,9 +281,14 @@
   text-align: left;
 }
 
-.player-card__name {
+.player-card__name-block {
   --name-size: 14.2cqw;
+  position: relative;
+  margin-bottom: 3.2cqw;
+}
 
+.player-card__name,
+.player-card__name-wave {
   display: -webkit-box;
   overflow: hidden;
   -webkit-box-orient: vertical;
@@ -259,17 +296,47 @@
   overflow-wrap: anywhere;
   text-wrap: balance;
   padding-block: .025em .075em;
-  margin-bottom: 3.2cqw;
-  color: #f6f9f7;
   font: 800 clamp(.76rem, var(--name-size), 1.73rem)/.94 var(--card-display);
   letter-spacing: .022em;
-  text-shadow: 0 2px 5px #05080cde;
   text-transform: uppercase;
 }
 
-.player-card__name[data-size='medium'] { --name-size: 13.25cqw; }
-.player-card__name[data-size='small'] { --name-size: 11.8cqw; }
-.player-card__name[data-size='compact'] { --name-size: 11.25cqw; }
+.player-card__name {
+  color: #f6f9f7;
+  text-shadow: 0 2px 5px #05080cde;
+}
+
+.player-card__name-block[data-size='medium'] { --name-size: 13.25cqw; }
+.player-card__name-block[data-size='small'] { --name-size: 11.8cqw; }
+.player-card__name-block[data-size='compact'] { --name-size: 11.25cqw; }
+.player-card[data-legend] .player-card__name { color: #fff; }
+.player-card__name-wave { display: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (mask-image: linear-gradient(transparent, #000)) {
+    .player-card__name-wave {
+      display: -webkit-box;
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      color: #fff;
+      text-shadow: 0 0 2px #fff, 0 0 7px #e7f0ffdf;
+      mask-image: linear-gradient(102deg, transparent 40%, #0004 45%, #000 49% 52%, #0005 56%, transparent 61%);
+      mask-size: 260% 100%;
+      mask-position: 100% 50%;
+      animation: card-platinum-name var(--card-platinum-timing) calc(var(--card-platinum-delay, 0s) + .24s) infinite;
+    }
+  }
+}
+
+@keyframes card-platinum-name {
+  0%, 10% { mask-position: 100% 50%; }
+  55%, 100% { mask-position: 0% 50%; }
+}
+
+@media (forced-colors: active) {
+  .player-card__name-wave { display: none; }
+}
 
 .player-card__stats {
   position: relative;
